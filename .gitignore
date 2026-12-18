@@ -2,7 +2,7 @@
 .env
 
 # Coach training plans and day reports (personal)
-plans/
+coach/plans/
 
 # Python
 __pycache__/

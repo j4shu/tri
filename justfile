@@ -21,11 +21,12 @@ test *args:
 fmt:
     uv run ruff check --fix
     uv run ruff format
+    -uv run prek run prettier --all-files
 
 # Upload the latest TrainerDay ride to Garmin Connect (real account!)
 trainerday:
     uv run trainerday
 
-# Copy an album to a Shokz device in track order
+# Copy albums to a Shokz device in track order
 shokz:
     uv run shokz
