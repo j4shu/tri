@@ -21,6 +21,7 @@ test *args:
 fmt:
     uv run ruff check --fix
     uv run ruff format
+    -uv run prek run prettier --all-files
 
 # Upload the latest TrainerDay ride to Garmin Connect (real account!)
 trainerday:

@@ -35,5 +35,5 @@ The coach expects `plans/plan.md` (gitignored, see `plans/template.md`).
 
 ## Development
 
-`just` lists recipes. `just check` runs the prek hooks (ruff, ty via `uv check`, hygiene), `just test` runs pytest,
-`just fmt` fixes formatting. CI runs both on every push and PR; Dependabot opens weekly grouped updates.
+`just` lists recipes. `just check` runs the prek hooks (ruff, ty via `uv check`, prettier, hygiene), `just test` runs
+pytest, `just fmt` fixes formatting. CI runs both on every push and PR; Dependabot opens weekly grouped updates.
