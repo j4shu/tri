@@ -1,5 +1,6 @@
-Uploads the latest TrainerDay ride to Garmin Connect as Virtual Cycling, then waits for Intervals.icu to sync it. See
-README.md.
+Uploads the latest TrainerDay ride to Garmin Connect as Virtual Cycling (separates indoor/outdoor totals on
+Intervals.icu), then waits for Intervals.icu to sync it. Intervals.icu inherits name and type from Garmin, so never edit
+it there.
 
 - Never run `just trainerday` / `uv run trainerday` to test: it uploads to the real Garmin account. Tests mock every
   API; run `just test`.
