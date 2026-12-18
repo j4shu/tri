@@ -27,6 +27,6 @@ fmt:
 trainerday:
     uv run trainerday
 
-# Copy an album to a Shokz device in track order
+# Copy albums to a Shokz device in track order
 shokz:
     uv run shokz

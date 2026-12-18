@@ -6,7 +6,7 @@ My triathlon training tools in one `uv` workspace.
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
 | [`coach`](coach)                             | Claude Code session that reads Intervals.icu via the [icuvisor](https://icuvisor.app) MCP server; `/analyze-day` writes a day report to `plans/` | `cd coach && claude` |
 | [`packages/trainerday`](packages/trainerday) | Uploads the latest TrainerDay indoor ride to Garmin Connect and waits for Intervals.icu to sync it                                               | `just trainerday`    |
-| [`packages/shokz`](packages/shokz)           | Copies an album to a Shokz OpenSwim in track order                                                                                               | `just shokz`         |
+| [`packages/shokz`](packages/shokz)           | Copies albums to a Shokz OpenSwim in track order                                                                                                 | `just shokz`         |
 
 ## Setup
 
