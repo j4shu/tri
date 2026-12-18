@@ -1,12 +1,22 @@
 # tri
 
-## Developing this repo
+## Development
 
-Only when asked to change the repo's code (not for coaching questions):
+- uv workspace; tools live in `packages/<name>`. The coach lives in `coach/` and is started there.
+- Commands (`just`, from the repo root): `just check`, `just test`, `just fmt`.
 
-- uv workspace; tools live in `packages/<name>`, each with its own CLAUDE.md. The coach (persona, icuvisor MCP,
-  `analyze-day` skill) lives in `coach/` and is started there.
-- Commands (just, from the repo root): `just check` (prek: ruff, ty via `uv check`, prettier, hygiene), `just test`
-  (pytest), `just fmt`.
-- Never run `just trainerday` to test: it uploads to the real Garmin account.
-- PRs are squash-merged into main; CI runs `just check` and `just test`.
+### trainerday
+
+- Never run `just trainerday` / `uv run trainerday` to test: it uploads to the real Garmin account. Tests mock every
+  API.
+- API keys come from the root `.env`, loaded by `just`; for ad-hoc calls use `uv run --env-file .env ...`, GET only,
+  never print key values.
+- APIs:
+  - Intervals.icu https://intervals.icu/api/v1/docs (OpenAPI)
+  - TrainerDay https://api.trainerday.com/ (HTML only)
+  - Garmin has no public API, so read the `garminconnect` source in `.venv`
+
+### shokz
+
+- macOS only; devices are the volumes in /Volumes except the boot disk.
+- Tests patch `pick` and `confirm`; never test against a real device or drive a real terminal.
