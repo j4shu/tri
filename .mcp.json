@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "icuvisor": {
+      "command": "icuvisor",
+      "env": {
+        "ICUVISOR_TOOLSET": "full",
+        "ICUVISOR_DELETE_MODE": "none"
+      }
+    }
+  }
+}

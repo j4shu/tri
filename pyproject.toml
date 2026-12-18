@@ -1,0 +1,26 @@
+[project]
+name = "tri"
+version = "0.1.0"
+description = "Triathlon training tools: intervals.icu coach, TrainerDay uploader, Shokz music transfer."
+requires-python = ">=3.15"
+dependencies = ["trainerday", "shokz"]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+trainerday = { workspace = true }
+shokz = { workspace = true }
+
+[dependency-groups]
+dev = ["prek", "pytest", "ruff"]
+
+[tool.ruff.lint]
+extend-select = ["B", "I", "UP"]
+
+[tool.pytest]
+testpaths = ["packages/*/tests"]
+addopts = ["--import-mode=importlib"]
