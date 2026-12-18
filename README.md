@@ -1,12 +1,12 @@
 # tri
 
-My triathlon training tools in one uv workspace.
+My triathlon training tools in one `uv` workspace.
 
-| Part                                         | What it does                                                                                                                                                  | Run               |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| Coach (repo root)                            | Claude Code session that reads intervals.icu via the [icuvisor](https://icuvisor.app) MCP server; `/analyze-day [YYYY-MM-DD]` writes a day report to `plans/` | `claude`          |
-| [`packages/trainerday`](packages/trainerday) | Uploads the latest TrainerDay indoor ride to Garmin Connect as Virtual Cycling and waits for Intervals.icu to sync it                                         | `just trainerday` |
-| [`packages/shokz`](packages/shokz)           | Copies an album to a Shokz OpenSwim in track order                                                                                                            | `just shokz`      |
+| Part                                         | What it does                                                                                                                                                  | Run                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| [`coach`](coach)                             | Claude Code session that reads intervals.icu via the [icuvisor](https://icuvisor.app) MCP server; `/analyze-day [YYYY-MM-DD]` writes a day report to `plans/` | `cd coach && claude` |
+| [`packages/trainerday`](packages/trainerday) | Uploads the latest TrainerDay indoor ride to Garmin Connect as Virtual Cycling and waits for Intervals.icu to sync it                                         | `just trainerday`    |
+| [`packages/shokz`](packages/shokz)           | Copies an album to a Shokz OpenSwim in track order                                                                                                            | `just shokz`         |
 
 ## Setup
 
@@ -31,7 +31,7 @@ Requirements: macOS, [uv](https://docs.astral.sh/uv/), [just](https://just.syste
 
 3. Install dependencies and the pre-commit hook: `just setup`
 
-The coach expects `plans/plan.md` (gitignored, see `plans/template.md`).
+The coach expects `coach/plans/plan.md` (gitignored, see `coach/plans/template.md`). Start it with `cd coach && claude`.
 
 ## Development
 
