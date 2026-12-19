@@ -1,14 +1,15 @@
 import getpass
 import logging
-import time
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
 
 from fit_tool import FitFile
+from fit_tool.fit_file_builder import FitFileBuilder
 from fit_tool.profile.messages.activity_message import ActivityMessage
 from fit_tool.profile.messages.session_message import SessionMessage
-from fit_tool.profile.profile_type import SubSport
+from fit_tool.profile.messages.training_file_message import TrainingFileMessage
+from fit_tool.profile.messages.workout_message import WorkoutMessage
+from fit_tool.profile.profile_type import FileType, SubSport
 from fit_tool.utils.conversions import to_seconds_since_1989_epoch
 from garminconnect import (
     Garmin,
@@ -17,8 +18,6 @@ from garminconnect import (
 )
 
 TOKENSTORE = Path("~/.garminconnect").expanduser()
-POLL_TIMEOUT = 30
-POLL_INTERVAL = 5
 
 log = logging.getLogger(__name__)
 
@@ -55,8 +54,8 @@ def garmin_login() -> Garmin:
     return client
 
 
-def modify_fit(fit_bytes: bytes) -> bytes:
-    """Modify the FIT's sub_sport to virtual_activity and set local timezone."""
+def modify_fit(fit_bytes: bytes, name: str) -> bytes:
+    """Set the FIT's sub_sport to virtual_activity, local timezone, and activity name."""
     fit = FitFile.from_bytes(fit_bytes)
     sessions = [r.message for r in fit.records if isinstance(r.message, SessionMessage)]
     if not sessions:
@@ -84,27 +83,19 @@ def modify_fit(fit_bytes: bytes) -> bytes:
         )
         log.info(f"Set local timezone to {local.tzname()}")
 
+    # Garmin titles the activity from wkt_name only if a training_file message is present
+    # and its Activity Name display preference is "Workout Name (when available)"
+    training_file = TrainingFileMessage(local_id=14)
+    training_file.type = FileType.WORKOUT
+    workout = WorkoutMessage(local_id=15)
+    workout.workout_name = name
+    builder = FitFileBuilder()
+    builder.add_all([training_file, workout])
+    session_index = next(
+        i for i, r in enumerate(fit.records) if isinstance(r.message, SessionMessage)
+    )
+    fit.records[session_index:session_index] = builder.records
+    fit.mark_dirty()
+    log.info(f"Set activity name to: {name}")
+
     return fit.to_bytes()
-
-
-def poll_new_garmin_activity(
-    garmin_client: Garmin, previous_activity: dict[str, Any] | None
-) -> dict[str, Any]:
-    """Return the just-uploaded activity, identified as the new most-recent activity
-    once Garmin finishes indexing it.
-    """
-    previous_id = previous_activity and previous_activity.get("activityId")
-    deadline = time.monotonic() + POLL_TIMEOUT
-    while True:
-        activity = garmin_client.get_last_activity()
-        activity_id = activity and activity.get("activityId")
-        if activity and activity_id is not None and activity_id != previous_id:
-            log.info(f"Found new uploaded activity: {activity_id}")
-            return activity
-
-        if time.monotonic() >= deadline:
-            raise TimeoutError(
-                f"Waited {POLL_TIMEOUT}s but no new activity appeared after upload; giving up."
-            )
-        log.info(f"No new Garmin activity yet; polling again in {POLL_INTERVAL}s...")
-        time.sleep(POLL_INTERVAL)

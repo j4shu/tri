@@ -5,7 +5,7 @@ My triathlon training tools in one `uv` workspace.
 | Part                                         | What it does                                                                                                                                     | Run                  |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
 | [`coach`](coach)                             | Claude Code session that reads Intervals.icu via the [icuvisor](https://icuvisor.app) MCP server; `/analyze-day` writes a day report to `plans/` | `cd coach && claude` |
-| [`packages/trainerday`](packages/trainerday) | Uploads the latest TrainerDay indoor ride to Garmin Connect and waits for Intervals.icu to sync it                                               | `just trainerday`    |
+| [`packages/trainerday`](packages/trainerday) | Uploads the latest TrainerDay indoor ride to Garmin Connect as Virtual Cycling                                                                   | `just trainerday`    |
 | [`packages/shokz`](packages/shokz)           | Copies albums to a Shokz OpenSwim in track order                                                                                                 | `just shokz`         |
 
 ## Setup
@@ -26,7 +26,6 @@ Requirements: macOS, [uv](https://docs.astral.sh/uv/), [just](https://just.syste
 
    ```
    TRAINERDAY_API_KEY=<key>
-   INTERVALS_API_KEY=<key>
    ```
 
 3. Install dependencies and the pre-commit hook: `just setup`

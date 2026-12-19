@@ -1,4 +1,4 @@
-# Secrets (TrainerDay and intervals.icu API keys, loaded by just)
+# Secrets (TrainerDay API key, loaded by just)
 .env
 
 # Coach training plans and day reports (personal)

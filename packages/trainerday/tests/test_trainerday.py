@@ -1,6 +1,7 @@
 import time
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -9,9 +10,11 @@ from fit_tool.fit_file_builder import FitFileBuilder
 from fit_tool.profile.messages.activity_message import ActivityMessage
 from fit_tool.profile.messages.file_id_message import FileIdMessage
 from fit_tool.profile.messages.session_message import SessionMessage
+from fit_tool.profile.messages.training_file_message import TrainingFileMessage
+from fit_tool.profile.messages.workout_message import WorkoutMessage
 from fit_tool.profile.profile_type import FileType, Manufacturer, Sport, SubSport
 from fit_tool.utils.conversions import to_seconds_since_1989_epoch
-from trainerday import api, cli, garmin, intervals
+from trainerday import api, cli, garmin
 
 START_MS = int(datetime(2026, 7, 1, 12, 0, tzinfo=UTC).timestamp() * 1000)
 
@@ -68,7 +71,7 @@ def messages(fit_bytes: bytes, kind: type) -> list[Any]:
 def test_modify_fit_sets_virtual_activity_and_local_timestamp(
     new_york_tz: None,
 ) -> None:
-    patched = garmin.modify_fit(build_fit())
+    patched = garmin.modify_fit(build_fit(), "Sweet Spot")
 
     assert [s.sub_sport for s in messages(patched, SessionMessage)] == [
         SubSport.VIRTUAL_ACTIVITY.value
@@ -84,7 +87,16 @@ def test_modify_fit_sets_virtual_activity_and_local_timestamp(
 )
 def test_modify_fit_requires_messages(kwargs: dict[str, bool], missing: str) -> None:
     with pytest.raises(ValueError, match=f"No {missing} message"):
-        garmin.modify_fit(build_fit(**kwargs))
+        garmin.modify_fit(build_fit(**kwargs), "Sweet Spot")
+
+
+def test_modify_fit_names_activity() -> None:
+    patched = garmin.modify_fit(build_fit(), "Sweet Spot")
+
+    assert [t.type for t in messages(patched, TrainingFileMessage)] == [
+        FileType.WORKOUT.value
+    ]
+    assert [w.workout_name for w in messages(patched, WorkoutMessage)] == ["Sweet Spot"]
 
 
 def test_get_latest_trainerday_activity(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -127,70 +139,6 @@ def test_download_trainerday_fit(monkeypatch: pytest.MonkeyPatch) -> None:
     assert urls == [f"{api.TRAINERDAY_API}/activities/a1/fit"]
 
 
-def test_poll_intervals_icu_sync_finds_activity(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setenv("INTERVALS_API_KEY", "icu-key")
-    responses = iter(
-        [
-            FakeResponse([]),
-            FakeResponse([{"id": "i1", "name": "Sweet Spot", "external_id": "42"}]),
-        ]
-    )
-    calls: list[dict[str, Any]] = []
-
-    def fake_get(url: str, **kwargs: Any) -> FakeResponse:
-        calls.append(kwargs)
-        return next(responses)
-
-    monkeypatch.setattr(intervals.requests, "get", fake_get)
-    monkeypatch.setattr(intervals.time, "sleep", lambda s: None)
-
-    intervals.poll_intervals_icu_sync(42, "Sweet Spot")
-
-    assert len(calls) == 2
-    assert calls[0]["auth"] == ("API_KEY", "icu-key")
-
-
-def test_poll_intervals_icu_sync_gives_up(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    monkeypatch.setenv("INTERVALS_API_KEY", "icu-key")
-    monkeypatch.setattr(intervals.requests, "get", lambda url, **kw: FakeResponse([]))
-    monkeypatch.setattr(intervals, "POLL_TIMEOUT", 0)
-
-    intervals.poll_intervals_icu_sync(42, "Sweet Spot")
-
-    assert "has not synced yet" in caplog.text
-
-
-class FakeGarmin:
-    def __init__(self, activities: list[dict[str, Any] | None]) -> None:
-        self.activities = iter(activities)
-
-    def get_last_activity(self) -> dict[str, Any] | None:
-        return next(self.activities)
-
-
-def test_poll_new_garmin_activity_waits_for_new_id(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(garmin.time, "sleep", lambda s: None)
-    client: Any = FakeGarmin([{"activityId": 1}, {"activityId": 2}])
-
-    new = garmin.poll_new_garmin_activity(client, {"activityId": 1})
-
-    assert new == {"activityId": 2}
-
-
-def test_poll_new_garmin_activity_times_out(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(garmin, "POLL_TIMEOUT", 0)
-    client: Any = FakeGarmin([{"activityId": 1}])
-
-    with pytest.raises(TimeoutError):
-        garmin.poll_new_garmin_activity(client, {"activityId": 1})
-
-
 def test_garmin_login_reuses_cached_session(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Any
 ) -> None:
@@ -208,34 +156,23 @@ def test_garmin_login_reuses_cached_session(
     assert logins == [str(tmp_path)]
 
 
-def test_main_requires_api_keys_before_touching_garmin(
+def test_main_requires_api_key_before_touching_garmin(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.delenv("TRAINERDAY_API_KEY", raising=False)
-    monkeypatch.setenv("INTERVALS_API_KEY", "icu-key")
     monkeypatch.setattr(cli, "garmin_login", lambda: pytest.fail("logged in to Garmin"))
 
     with pytest.raises(RuntimeError, match="TRAINERDAY_API_KEY"):
         cli.main()
 
 
-def test_main_uploads_renames_and_waits_for_sync(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_main_uploads_named_fit(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TRAINERDAY_API_KEY", "td-key")
-    monkeypatch.setenv("INTERVALS_API_KEY", "icu-key")
-    renamed: list[tuple[str, str]] = []
-    synced: list[tuple[int, str]] = []
+    uploaded: list[bytes] = []
 
     class Client:
-        def get_last_activity(self) -> dict[str, Any]:
-            return {"activityId": 1}
-
-        def import_activity(self, path: str) -> str:
-            return "ok"
-
-        def set_activity_name(self, activity_id: str, name: str) -> None:
-            renamed.append((activity_id, name))
+        def import_activity(self, path: str) -> None:
+            uploaded.append(Path(path).read_bytes())
 
     monkeypatch.setattr(cli, "garmin_login", Client)
     monkeypatch.setattr(
@@ -244,16 +181,10 @@ def test_main_uploads_renames_and_waits_for_sync(
         lambda: {"id": "a1", "name": "Sweet Spot"},
     )
     monkeypatch.setattr(cli, "download_trainerday_fit", lambda activity_id: build_fit())
-    monkeypatch.setattr(cli, "poll_new_garmin_activity", lambda **kw: {"activityId": 2})
-    monkeypatch.setattr(
-        cli,
-        "poll_intervals_icu_sync",
-        lambda **kw: synced.append(
-            (kw["expected_activity_id"], kw["expected_activity_name"])
-        ),
-    )
 
     cli.main()
 
-    assert renamed == [("2", "Sweet Spot")]
-    assert synced == [(2, "Sweet Spot")]
+    assert len(uploaded) == 1
+    assert [w.workout_name for w in messages(uploaded[0], WorkoutMessage)] == [
+        "Sweet Spot"
+    ]

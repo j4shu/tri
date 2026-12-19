@@ -12,7 +12,6 @@
 - API keys come from the root `.env`, loaded by `just`; for ad-hoc calls use `uv run --env-file .env ...`, GET only,
   never print key values.
 - APIs:
-  - Intervals.icu https://intervals.icu/api/v1/docs (OpenAPI)
   - TrainerDay https://api.trainerday.com/ (HTML only)
   - Garmin has no public API, so read the `garminconnect` source in `.venv`
 
