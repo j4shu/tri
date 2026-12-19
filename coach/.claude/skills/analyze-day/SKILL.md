@@ -1,48 +1,74 @@
 ---
 name: analyze-day
-description: Concise summary of a day's completed workouts, from a full data analysis.
+description: Concise summary of a day's completed workouts, checked against the current plan.
 disable-model-invocation: true
 allowed-tools:
   - mcp__icuvisor__*
-  - Bash(date *)
   - Bash(jq *)
   - Edit(plans/*.md)
 ---
 
-# Analyze the day's workouts
+# Analyze a day
 
-This skill never writes to intervals.icu and never asks permission mid-run.
+Target date: `$ARGUMENTS`, or today if empty. Run start to finish without asking questions. The only shell command is a
+single plain `jq`, for tool results too large to return inline.
 
-Target date: `$ARGUMENTS`, an athlete-local `YYYY-MM-DD`. Empty means the host's current local date.
+## Stop first
 
-icuvisor tools are the `mcp__icuvisor__<tool>` MCP tools. The reference files live in `${CLAUDE_SKILL_DIR}/references/`;
-every `references/...` path in them resolves there.
+Write no file, and say why, if:
 
-Read files with the Read tool, never `cat` or `ls`. The only shell commands are `date` and `jq`, one plain command per
-call: no `cd`, pipes, loops, or `&&`. Anything else stops the run for a permission prompt.
+- `plans/plan.md` does not exist.
+- The target is today and wellness has not synced, or a workout is planned but no activity is recorded.
 
-## Step 1: Analyze
+For a past date, or a field I did not log, note the gap and continue.
 
-Read `${CLAUDE_SKILL_DIR}/references/analysis.md` in full and execute its ladder exactly, yourself. As you go, retain
-only what the report template needs; do not narrate raw tool dumps. Read-only on intervals.icu, and do not write a file
-in this step.
+## Analyze
 
-If the ladder stopped because `plans/plan.md` is missing, write no file and skip Step 2; the Output is the stop message
-alone.
+1. **Plan:** find the target's week in `plans/plan.md`, what it prescribes, what is done so far, and any rule broken.
+2. **Each session:** compare planned with actual, rep by rep when there are reps, including fade. Read descriptions and
+   comments for intent. Then compare with up to 3 similar sessions from the last 6 weeks: same sport, same kind of
+   workout, indoor with indoor.
+3. **Wellness and form:** HRV, resting HR, and sleep against their 7-day means; CTL, ATL, and TSB; anything I logged.
+4. **Only if it changes the verdict:** longer baselines, trends, or best efforts.
 
-Done when: every step of the ladder has run and its findings are in hand.
+What to look at:
 
-## Step 2: Write the report
+- **Bike:** power against target, NP, IF, and power per heart rate.
+- **Run:** pace (min/mi) at a given heart rate. Account for hills and treadmill. After a ride, compare the opening mile
+  with standalone runs.
+- **Swim:** pace per 100 yd at a given heart rate, consistency across reps, and stroke length.
+- **Anything else:** duration, load, and heart rate, in a line or two.
+- Decoupling under about 5% is good durability, but only means something on steady efforts.
 
-Read `${CLAUDE_SKILL_DIR}/references/report.md` in full and fill its skeleton. It owns the report's shape: the sections,
-their order, the session headings and fact lines, and the length caps. Do not improvise a different flow.
+Data notes:
 
-Write the filled template to `plans/<date>.md`, naming it with the date Step 1 resolved and overwriting any existing
-report for that date.
+- Per-rep heart rate, swim set summaries, and the paired event need full detail.
+- Take one day's zone times from the activity; range totals do not work for a single day.
+- Skip distance splits for pool swims. If intervals look like device auto-laps, do not judge reps by them.
 
-Done when: the file exists and follows the template.
+## Report
 
-## Output
+Write `plans/<YYYY-MM-DD>.md`, replacing any existing report. Aim for 400-500 words, less on a rest day. Omit empty
+sections. Give date ranges for comparisons, but no tool names.
 
-A short summary of up to 5 bullets, drawn from the report and adding nothing it lacks: the verdict, the key numbers
-behind it, wellness, and the next action. End with the file you wrote.
+```
+# <YYYY-MM-DD> (<Weekday>)
+
+## Verdict
+<2-3 sentences: how the day went, total load, total time.>
+
+## Wellness
+<Table: HRV, RHR, sleep; today and 7-day mean. Then a line or two on form and sleep quality.>
+
+## <Sport>: "<name>"
+<duration> | load <n> | <key numbers for the sport>
+<Planned vs actual. Rep table only if reps differ. Then 2-4 bullets on what the numbers mean, and any caveat.>
+
+## Plan
+<Week and its prescription; what is done, what is open, any rule broken.>
+
+## Next
+<One specific next session, adjusted for today and the plan's rules.>
+```
+
+Then reply with up to 5 bullets from the report and the file path.
