@@ -168,10 +168,12 @@ def test_main_requires_api_key_before_touching_garmin(
 
 def test_main_uploads_named_fit(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TRAINERDAY_API_KEY", "td-key")
+    paths: list[Path] = []
     uploaded: list[bytes] = []
 
     class Client:
         def import_activity(self, path: str) -> None:
+            paths.append(Path(path))
             uploaded.append(Path(path).read_bytes())
 
     monkeypatch.setattr(cli, "garmin_login", Client)
@@ -185,6 +187,7 @@ def test_main_uploads_named_fit(monkeypatch: pytest.MonkeyPatch) -> None:
     cli.main()
 
     assert len(uploaded) == 1
+    assert not paths[0].exists()
     assert [w.workout_name for w in messages(uploaded[0], WorkoutMessage)] == [
         "Sweet Spot"
     ]

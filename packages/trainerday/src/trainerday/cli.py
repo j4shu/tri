@@ -31,8 +31,8 @@ def main() -> None:
     patched_fit_bytes = modify_fit(
         fit_bytes=fit_bytes, name=trainerday_activity["name"]
     )
-    fit_file = Path(tempfile.mkstemp(suffix=".fit")[1])
-    fit_file.write_bytes(patched_fit_bytes)
-
-    garmin_client.import_activity(str(fit_file))
+    with tempfile.TemporaryDirectory() as temp_dir:
+        fit_file = Path(temp_dir) / "activity.fit"
+        fit_file.write_bytes(patched_fit_bytes)
+        garmin_client.import_activity(str(fit_file))
     log.info(f"Uploaded to Garmin: {trainerday_activity['name']}")

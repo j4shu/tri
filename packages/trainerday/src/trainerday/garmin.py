@@ -57,31 +57,31 @@ def garmin_login() -> Garmin:
 def modify_fit(fit_bytes: bytes, name: str) -> bytes:
     """Set the FIT's sub_sport to virtual_activity, local timezone, and activity name."""
     fit = FitFile.from_bytes(fit_bytes)
-    sessions = [r.message for r in fit.records if isinstance(r.message, SessionMessage)]
-    if not sessions:
+    session_index = None
+    has_activity = False
+    for i, record in enumerate(fit.records):
+        match record.message:
+            case SessionMessage() as session:
+                session.sub_sport = SubSport.VIRTUAL_ACTIVITY
+                session_index = i
+                log.info("Set sub_sport to virtual_activity.")
+            case ActivityMessage() as activity:
+                if activity.timestamp is None:
+                    raise ValueError("Activity message has no timestamp.")
+                utc = datetime.fromtimestamp(activity.timestamp / 1000, tz=UTC)
+                local = utc.astimezone()
+                offset = local.utcoffset()
+                assert offset is not None  # astimezone() is always aware
+                # fit_tool exposes timestamp as unix ms, but local_timestamp in the FIT wire format
+                activity.local_timestamp = to_seconds_since_1989_epoch(
+                    activity.timestamp + int(offset.total_seconds() * 1000)
+                )
+                has_activity = True
+                log.info(f"Set local timezone to {local.tzname()}")
+    if session_index is None:
         raise ValueError("No session message found in the .fit file.")
-
-    for session in sessions:
-        session.sub_sport = SubSport.VIRTUAL_ACTIVITY
-    log.info("Set sub_sport to virtual_activity.")
-
-    activities = [
-        r.message for r in fit.records if isinstance(r.message, ActivityMessage)
-    ]
-    if not activities:
+    if not has_activity:
         raise ValueError("No activity message found in the .fit file.")
-    for activity in activities:
-        if activity.timestamp is None:
-            raise ValueError("Activity message has no timestamp.")
-        utc = datetime.fromtimestamp(activity.timestamp / 1000, tz=UTC)
-        local = utc.astimezone()
-        offset = local.utcoffset()
-        assert offset is not None  # astimezone() is always aware
-        # fit_tool exposes timestamp as unix ms, but local_timestamp in the FIT wire format
-        activity.local_timestamp = to_seconds_since_1989_epoch(
-            activity.timestamp + int(offset.total_seconds() * 1000)
-        )
-        log.info(f"Set local timezone to {local.tzname()}")
 
     # Garmin titles the activity from wkt_name only if a training_file message is present
     # and its Activity Name display preference is "Workout Name (when available)"
@@ -91,9 +91,6 @@ def modify_fit(fit_bytes: bytes, name: str) -> bytes:
     workout.workout_name = name
     builder = FitFileBuilder()
     builder.add_all([training_file, workout])
-    session_index = next(
-        i for i, r in enumerate(fit.records) if isinstance(r.message, SessionMessage)
-    )
     fit.records[session_index:session_index] = builder.records
     fit.mark_dirty()
     log.info(f"Set activity name to: {name}")
