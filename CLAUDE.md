@@ -14,6 +14,7 @@
 - APIs:
   - TrainerDay https://api.trainerday.com/ (HTML only)
   - Garmin has no public API, so read the `garminconnect` source in `.venv`
+  - Intervals.icu https://intervals.icu/api/v1/docs (OpenAPI)
 
 ### shokz
 

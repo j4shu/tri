@@ -14,7 +14,7 @@ from fit_tool.profile.messages.training_file_message import TrainingFileMessage
 from fit_tool.profile.messages.workout_message import WorkoutMessage
 from fit_tool.profile.profile_type import FileType, Manufacturer, Sport, SubSport
 from fit_tool.utils.conversions import to_seconds_since_1989_epoch
-from trainerday import api, cli, garmin
+from trainerday import api, cli, garmin, intervals
 
 START_MS = int(datetime(2026, 7, 1, 12, 0, tzinfo=UTC).timestamp() * 1000)
 
@@ -159,16 +159,19 @@ def test_garmin_login_reuses_cached_session(
 def test_main_requires_api_key_before_touching_garmin(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.delenv("TRAINERDAY_API_KEY", raising=False)
+    monkeypatch.setenv("TRAINERDAY_API_KEY", "td-key")
+    monkeypatch.delenv("INTERVALS_ICU_API_KEY", raising=False)
     monkeypatch.setattr(cli, "garmin_login", lambda: pytest.fail("logged in to Garmin"))
 
-    with pytest.raises(RuntimeError, match="TRAINERDAY_API_KEY"):
+    with pytest.raises(RuntimeError, match="INTERVALS_ICU_API_KEY"):
         cli.main()
 
 
 def test_main_uploads_named_fit(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TRAINERDAY_API_KEY", "td-key")
+    monkeypatch.setenv("INTERVALS_ICU_API_KEY", "icu-key")
     paths: list[Path] = []
+    synced: list[datetime] = []
     uploaded: list[bytes] = []
 
     class Client:
@@ -180,9 +183,16 @@ def test_main_uploads_named_fit(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         cli,
         "get_latest_trainerday_activity",
-        lambda: {"id": "a1", "name": "Sweet Spot"},
+        lambda: {
+            "id": "a1",
+            "name": "Sweet Spot",
+            "startDateUTC": "2026-07-01T12:00:00.536Z",
+        },
     )
     monkeypatch.setattr(cli, "download_trainerday_fit", lambda activity_id: build_fit())
+    monkeypatch.setattr(
+        cli, "poll_intervals_icu_sync", lambda start: synced.append(start)
+    )
 
     cli.main()
 
@@ -191,3 +201,48 @@ def test_main_uploads_named_fit(monkeypatch: pytest.MonkeyPatch) -> None:
     assert [w.workout_name for w in messages(uploaded[0], WorkoutMessage)] == [
         "Sweet Spot"
     ]
+    assert synced == [datetime(2026, 7, 1, 12, 0, 0, 536000, tzinfo=UTC)]
+
+
+RIDE_START = datetime(2026, 7, 1, 12, 0, 0, 536000, tzinfo=UTC)  # 08:00 in New York
+
+
+@pytest.mark.usefixtures("new_york_tz")
+def test_poll_intervals_icu_sync_finds_activity(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("INTERVALS_ICU_API_KEY", "icu-key")
+    responses = iter(
+        [
+            FakeResponse([]),
+            FakeResponse([{"id": "i1"}]),
+        ]
+    )
+    calls: list[dict[str, Any]] = []
+
+    def fake_get(url: str, **kwargs: Any) -> FakeResponse:
+        calls.append(kwargs)
+        return next(responses)
+
+    monkeypatch.setattr(intervals.requests, "get", fake_get)
+    monkeypatch.setattr(intervals.time, "sleep", lambda s: None)
+
+    intervals.poll_intervals_icu_sync(RIDE_START)
+
+    assert len(calls) == 2
+    assert calls[0]["auth"] == ("API_KEY", "icu-key")
+    assert calls[0]["params"]["oldest"] == "2026-07-01T07:59:00"
+    assert calls[0]["params"]["newest"] == "2026-07-01T08:01:00"
+
+
+@pytest.mark.usefixtures("new_york_tz")
+def test_poll_intervals_icu_sync_gives_up(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setenv("INTERVALS_ICU_API_KEY", "icu-key")
+    monkeypatch.setattr(intervals.requests, "get", lambda url, **kw: FakeResponse([]))
+    monkeypatch.setattr(intervals, "POLL_TIMEOUT", 0)
+
+    intervals.poll_intervals_icu_sync(RIDE_START)
+
+    assert "has not synced yet" in caplog.text
