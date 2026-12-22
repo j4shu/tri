@@ -7,8 +7,7 @@
 
 ### trainerday
 
-- Never run `just trainerday` / `uv run trainerday` to test: it uploads to the real Garmin account. Tests mock every
-  API.
+- Never run `just trainerday` / `just ride` to test: they upload to the real Garmin account. Tests mock every API.
 - API keys come from the root `.env`, loaded by `just`; for ad-hoc calls use `uv run --env-file .env ...`, GET only,
   never print key values.
 - APIs:

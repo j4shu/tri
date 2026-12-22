@@ -27,6 +27,15 @@ fmt:
 trainerday:
     uv run trainerday
 
+# Analyze today and open the report
+[working-directory: 'coach']
+analyze:
+    claude -p "/analyze-day"
+    find plans -name "$(date +%F).md" -exec code {} \;
+
+# Upload the latest TrainerDay ride, then analyze today (real account!)
+ride: trainerday analyze
+
 # Copy albums to a Shokz device in track order
 shokz:
     uv run shokz
