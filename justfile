@@ -27,11 +27,10 @@ fmt:
 trainerday:
     uv run trainerday
 
-# Analyze today and open the report
+# Analyze today in a background Claude session
 [working-directory: 'coach']
 analyze:
-    claude -p "/analyze-day"
-    find plans -name "$(date +%F).md" -exec code {} \;
+    claude --bg --name "analyze $(date +%F)" "/analyze-day"
 
 # Upload the latest TrainerDay ride, then analyze today (real account!)
 ride: trainerday analyze

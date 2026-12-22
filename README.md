@@ -7,7 +7,7 @@ A collection of my triathlon training tools in one workspace.
 | Command           | What it does                                                                              |
 | ----------------- | ----------------------------------------------------------------------------------------- |
 | `just trainerday` | Upload the latest TrainerDay ride to Garmin Connect and wait for Intervals.icu to sync it |
-| `just ride`       | `just trainer` , and then `/analyze-today`                                                |
+| `just ride`       | `just trainerday`, then `/analyze-day`                                                    |
 | `just shokz`      | Copy music to a Shokz OpenSwim device                                                     |
 
 To chat with the coach, run `cd coach && claude`.
