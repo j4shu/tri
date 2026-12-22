@@ -236,13 +236,10 @@ def test_poll_intervals_icu_sync_finds_activity(
 
 
 @pytest.mark.usefixtures("new_york_tz")
-def test_poll_intervals_icu_sync_gives_up(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
+def test_poll_intervals_icu_sync_times_out(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("INTERVALS_ICU_API_KEY", "icu-key")
     monkeypatch.setattr(intervals.requests, "get", lambda url, **kw: FakeResponse([]))
     monkeypatch.setattr(intervals, "POLL_TIMEOUT", 0)
 
-    intervals.poll_intervals_icu_sync(RIDE_START)
-
-    assert "has not synced yet" in caplog.text
+    with pytest.raises(TimeoutError, match="has not synced"):
+        intervals.poll_intervals_icu_sync(RIDE_START)

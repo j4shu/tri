@@ -35,8 +35,7 @@ def poll_intervals_icu_sync(start: datetime) -> None:
             return
 
         if time.monotonic() >= deadline:
-            log.warning(
-                f"Waited {POLL_TIMEOUT}s but Intervals.icu has not synced yet; giving up."
+            raise TimeoutError(
+                f"Uploaded to Garmin, but Intervals.icu has not synced after {POLL_TIMEOUT}s."
             )
-            return
         time.sleep(POLL_INTERVAL)
