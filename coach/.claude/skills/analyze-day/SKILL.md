@@ -20,7 +20,8 @@ Write no file, and say why, if:
 - `plans/plan.md` does not exist.
 - The target is today and wellness has not synced, or a workout is planned but no activity is recorded.
 
-For a past date, or a field I did not log, note the gap and continue.
+Otherwise, note any missing data, such as HRV, sleep, or heart rate, and continue. If I logged no feel, RPE, soreness,
+or comments, do not mention it.
 
 ## Analyze
 
@@ -33,7 +34,8 @@ For a past date, or a field I did not log, note the gap and continue.
 
 What to look at:
 
-- **Bike:** power against target, NP, IF, and power per heart rate.
+- **Bike:** power against target, NP, and IF. On steady efforts, always compare W/bpm (average power / average HR, 2
+  decimals), only with efforts within about 5 W, since it rises with power. If there are none, say so.
 - **Run:** pace (min/mi) at a given heart rate. Account for hills and treadmill. After a ride, compare the opening mile
   with standalone runs.
 - **Swim:** pace per 100 yd at a given heart rate, consistency across reps, and stroke length.
@@ -42,7 +44,7 @@ What to look at:
 
 Data notes:
 
-- Per-rep heart rate, swim set summaries, and the paired event need full detail.
+- Per-rep power and heart rate, swim set summaries, and the paired event need full detail.
 - Take one day's zone times from the activity; range totals do not work for a single day.
 - Skip distance splits for pool swims. If intervals look like device auto-laps, do not judge reps by them.
 
@@ -58,11 +60,12 @@ sections. Give date ranges for comparisons, but no tool names.
 <2-3 sentences: how the day went, total load, total time.>
 
 ## Wellness
-<Table: HRV, RHR, sleep; today and 7-day mean. Then a line or two on form and sleep quality.>
+<Table: HRV, RHR, sleep (8h 25m), sleep quality; today and 7-day mean. Then a line or two on form and sleep.>
 
 ## <Sport>: "<name>"
 <duration> | load <n> | <key numbers for the sport>
-<Planned vs actual. Rep table only if reps differ. Then 2-4 bullets on what the numbers mean, and any caveat.>
+<Planned vs actual. Rep table only if reps differ. Then 2-4 bullets on what the numbers mean, and any caveat.
+Steady bike comparison tables start Date | Power | Avg HR | W/bpm | Decoupling; add columns after those if useful.>
 
 ## Plan
 <Week and its prescription; what is done, what is open, any rule broken.>
