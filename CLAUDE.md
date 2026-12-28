@@ -2,7 +2,9 @@
 
 ## Development
 
-- uv workspace; tools live in `packages/<name>`. The coach lives in `coach/` and is started there.
+- uv workspace; tools live in `packages/<name>`.
+- `coach/`: training coach. Plans in `coach/plans/` (gitignored).
+- `music/`: organizes Shokz albums with `/album`. Albums in `music/albums/` (gitignored).
 - Commands (`just`, from the repo root): `just check`, `just test`, `just fmt`.
 
 ### trainerday

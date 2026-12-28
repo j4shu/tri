@@ -13,6 +13,8 @@ from prompt_toolkit.validation import Validator
 from prompt_toolkit.widgets import CheckboxList, Label, RadioList
 
 VOLUMES = Path("/Volumes")
+# Repo-root music/albums/; cli.py is packages/shokz/src/shokz/cli.py
+MUSIC_DIR = Path(__file__).resolve().parents[4] / "music" / "albums"
 MUSIC_EXTENSIONS = {".mp3", ".m4a", ".flac", ".wav", ".ogg", ".wma", ".aac"}
 DELAY_SECONDS = 0.1
 ESC_TIMEOUT = 0.05  # prompt_toolkit waits 0.5 s by default before acting on Esc
@@ -102,7 +104,7 @@ def ask_music_dir() -> Path:
         validate_while_typing=False,
     )
     session.app.ttimeoutlen = ESC_TIMEOUT
-    default = str(Path.home() / "Desktop" / "music")
+    default = str(MUSIC_DIR)
     return Path(session.prompt("Music folder: ", default=default)).expanduser()
 
 
