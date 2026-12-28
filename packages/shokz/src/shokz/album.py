@@ -3,14 +3,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote_plus
 
+import typer
 from yt_dlp import YoutubeDL
 from yt_dlp.utils import DownloadError, sanitize_filename
 
-from shokz.cli import MUSIC_DIR, Cancelled, ShokzError, confirm, pick
+from shokz.prompts import MUSIC_DIR, ShokzError, confirm, exit_with, pick
 
 SEARCH_URL = "https://music.youtube.com/search?q={}#albums"
 RESULTS = 5
 QUIET = {"quiet": True, "no_warnings": True}
+
+app = typer.Typer(add_completion=False)
 
 
 @dataclass
@@ -86,9 +89,10 @@ def missing_tracks(album: Album, folder: Path) -> list[int]:
 
 
 def run(query: str) -> int:
-    if not query:
-        raise ShokzError("Usage: just album <search words>")
-    albums = search(query)
+    try:
+        albums = search(query)
+    except DownloadError:
+        return 1  # yt-dlp has already printed the error
     if not albums:
         raise ShokzError(f"No albums found for '{query}'.")
     for i, a in enumerate(albums, 1):
@@ -120,15 +124,7 @@ def run(query: str) -> int:
     return 0
 
 
-def main() -> None:
-    try:
-        sys.exit(run(" ".join(sys.argv[1:])))
-    except ShokzError as e:
-        sys.exit(f"Error: {e}")
-    except DownloadError:
-        sys.exit(1)  # yt-dlp has already printed the error
-    except Cancelled:
-        print("Cancelled.")
-        sys.exit(0)
-    except KeyboardInterrupt:
-        sys.exit("Cancelled.")
+@app.command()
+def cli(query: list[str]) -> None:
+    """Download an album from YouTube Music into music/."""
+    exit_with(lambda: run(" ".join(query)))

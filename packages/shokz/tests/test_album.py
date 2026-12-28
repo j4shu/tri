@@ -3,7 +3,8 @@ from pathlib import Path
 import pytest
 from shokz import album
 from shokz.album import Album
-from shokz.cli import Cancelled, ShokzError
+from shokz.prompts import Cancelled, ShokzError
+from typer.testing import CliRunner
 
 SEARCH = "https://music.youtube.com/search?q=jpegmafia+offline%21#albums"
 PAGES = {
@@ -104,9 +105,32 @@ def test_run_cancelled_downloads_nothing(
     assert downloads == []
 
 
-def test_run_requires_a_query() -> None:
-    with pytest.raises(ShokzError, match="Usage"):
-        album.run("")
+def test_cli_requires_a_query() -> None:
+    result = CliRunner().invoke(album.app, [])
+
+    assert result.exit_code == 2
+    assert "Missing argument" in result.output
+
+
+def test_cli_joins_words_into_one_query(monkeypatch: pytest.MonkeyPatch) -> None:
+    queries = []
+    monkeypatch.setattr(album, "run", lambda q: queries.append(q) or 0)
+
+    result = CliRunner().invoke(album.app, ["redveil", "learn 2 swim"])
+
+    assert result.exit_code == 0
+    assert queries == ["redveil learn 2 swim"]
+
+
+def test_run_exits_1_when_youtube_lookup_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail(url: str, **opts) -> dict:
+        raise album.DownloadError("offline")
+
+    monkeypatch.setattr(album, "_extract", fail)
+
+    assert album.run("x") == 1
 
 
 def test_download_options(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
