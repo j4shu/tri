@@ -11,5 +11,5 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# Albums for the Shokz (filed by /album)
-/music/albums/
+# Albums for the Shokz (downloaded by `just album`)
+/music/

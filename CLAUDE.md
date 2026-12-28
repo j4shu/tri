@@ -4,7 +4,7 @@
 
 - uv workspace; tools live in `packages/<name>`.
 - `coach/`: training coach. Plans in `coach/plans/` (gitignored).
-- `music/`: organizes Shokz albums with `/album`. Albums in `music/albums/` (gitignored).
+- `music/`: Shokz albums (gitignored), downloaded by `just album`, copied by `just shokz`.
 - Commands (`just`, from the repo root): `just check`, `just test`, `just fmt`.
 
 ### trainerday

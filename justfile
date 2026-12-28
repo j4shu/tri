@@ -35,6 +35,11 @@ analyze:
 # Upload the latest TrainerDay ride, then analyze today (real account!)
 ride: trainerday analyze
 
+# Download an album from YouTube Music into music/
+[positional-arguments]
+album *query:
+    uv run album "$@"
+
 # Copy albums to a Shokz device in track order
 shokz:
     uv run shokz

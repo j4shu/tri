@@ -13,8 +13,8 @@ from prompt_toolkit.validation import Validator
 from prompt_toolkit.widgets import CheckboxList, Label, RadioList
 
 VOLUMES = Path("/Volumes")
-# Repo-root music/albums/; cli.py is packages/shokz/src/shokz/cli.py
-MUSIC_DIR = Path(__file__).resolve().parents[4] / "music" / "albums"
+# Repo-root music/; cli.py is packages/shokz/src/shokz/cli.py
+MUSIC_DIR = Path(__file__).resolve().parents[4] / "music"
 MUSIC_EXTENSIONS = {".mp3", ".m4a", ".flac", ".wav", ".ogg", ".wma", ".aac"}
 DELAY_SECONDS = 0.1
 ESC_TIMEOUT = 0.05  # prompt_toolkit waits 0.5 s by default before acting on Esc
@@ -55,9 +55,9 @@ def _run(kb: KeyBindings, *rows):
     return app.run()
 
 
-def pick(message: str, paths: list[Path]) -> Path:
+def pick[T](message: str, options: list[T]) -> T:
     """Arrows or j/k move, Enter selects."""
-    menu = RadioList(values=[(p, str(p)) for p in paths], select_on_focus=True)
+    menu = RadioList(values=[(o, str(o)) for o in options], select_on_focus=True)
     kb = _keys()
 
     # eager so it wins over the list's own enter binding
