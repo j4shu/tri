@@ -30,7 +30,7 @@ trainerday:
 # Analyze today in a background Claude session
 [working-directory: 'coach']
 analyze:
-    claude --bg --name "analyze $(date +%F)" "/analyze-day"
+    claude --bg --name "$(date +%F) analysis" "/analyze-day"
 
 # Upload the latest TrainerDay ride, then analyze today (real account!)
 ride: trainerday analyze
