@@ -1,4 +1,5 @@
 set dotenv-load
+set positional-arguments
 
 # List recipes
 default:
@@ -15,7 +16,7 @@ check:
 
 # Run the test suite
 test *args:
-    uv run pytest {{args}}
+    uv run pytest "$@"
 
 # Format and autofix
 fmt:
@@ -36,7 +37,6 @@ analyze:
 ride: trainerday analyze
 
 # Download an album from YouTube Music into music/
-[positional-arguments]
 album *query:
     uv run album "$@"
 
